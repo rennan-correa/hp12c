@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HP-12C Web App</title>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: Arial, sans-serif; display: flex; justify-content: center; padding: 20px; }
+        .calc { width: 100%; max-width: 800px; background: #2d2d2d; border-radius: 10px; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .visor-border { background: #c2c2a3; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+        #display { background: #91A384; color: #1a1a1a; font-family: 'Courier New', monospace; font-size: 2.5rem; text-align: right; padding: 10px; border-radius: 3px; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+        button { border: none; border-radius: 4px; padding: 15px 5px; font-weight: bold; cursor: pointer; font-size: 0.8rem; }
+        .num { background: #eeeeee; color: black; }
+        .func { background: #3d3d3d; color: white; }
+        .f-key { background: #f5a623; color: black; }
+        .g-key { background: #4a90e2; color: black; }
+        .enter { grid-column: 6; grid-row: 3 / 5; background: #3d3d3d; color: white; height: 100%; }
+        @media (max-width: 600px) { .grid { grid-template-columns: repeat(5, 1fr); } .enter { grid-column: auto; grid-row: auto; } }
+    </style>
+</head>
+<body>
+    <div class="calc">
+        <div class="visor-border"><div id="display">0,00</div></div>
+        <div class="grid" id="buttons"></div>
+    </div>
+
+    <script>
+        let stack = [0, 0, 0, 0];
+        let fin = {n: 0, i: 0, pv: 0, pmt: 0, fv: 0};
+        let typing = false;
+
+        const keys = [
+            ['n','f'],['i','f'],['PV','f'],['PMT','f'],['FV','f'],['CHS','f'],['7','n'],['8','n'],['9','n'],['÷','f'],
+            ['yx','f'],['1/x','f'],['%T','f'],['Δ%','f'],['%','f'],['EEX','f'],['4','n'],['5','n'],['6','n'],['×','f'],
+            ['R/S','f'],['SST','f'],['R↓','f'],['x<>y','f'],['CLX','f'],['ENTER','e'],['1','n'],['2','n'],['3','n'],['-','f'],
+            ['ON','f'],['f','f-key'],['g','g-key'],['STO','f'],['RCL','f'],['LSTx','f'],['0','n'],['.','n'],['Σ+','n'],['+','f']
+        ];
+
+        const grid = document.getElementById('buttons');
+        keys.forEach(([label, type]) => {
+            const btn = document.createElement('button');
+            btn.innerText = label;
+            btn.className = type === 'n' ? 'num' : (type === 'e' ? 'enter' : (type === 'f-key' ? 'f-key' : (type === 'g-key' ? 'g-key' : 'func')));
+            btn.onclick = () => press(label);
+            grid.appendChild(btn);
+        });
+
+        function update() {
+            document.getElementById('display').innerText = stack[0].toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        function press(k) {
+            if (!isNaN(k) || k === '.') {
+                if (!typing) { stack[0] = parseFloat(k); typing = true; }
+                else { stack[0] = parseFloat(stack[0].toString() + k); }
+            } else if (k === 'ENTER') {
+                stack[3] = stack[2]; stack[2] = stack[1]; stack[1] = stack[0];
+                typing = false;
+            } else if (['+','-','×','÷'].includes(k)) {
+                let x = stack[0], y = stack[1];
+                if (k === '+') stack[0] = y + x;
+                if (k === '-') stack[0] = y - x;
+                if (k === '×') stack[0] = y * x;
+                if (k === '÷') stack[0] = x !== 0 ? y / x : 0;
+                stack[1] = stack[2]; stack[2] = stack[3]; stack[3] = 0;
+                typing = false;
+            } else if (['n','i','PV','PMT','FV'].includes(k)) {
+                if (typing) { fin[k.toLowerCase()] = stack[0]; typing = false; }
+                else if (k === 'FV') {
+                    let n = fin.n, i = fin.i/100, pv = fin.pv;
+                    stack[0] = -(pv * Math.pow(1 + i, n));
+                }
+            }
+            update();
+        }
+    </script>
+</body>
+</html>
